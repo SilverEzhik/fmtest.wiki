@@ -16,7 +16,7 @@ These are handled on the FM side, and so don't need to be defined per-FS.
 
 # The interface
 
-## FS navigation tools.
+## FS navigation tools
 
 ### Folder
 
