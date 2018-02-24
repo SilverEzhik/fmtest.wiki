@@ -2,6 +2,7 @@
 * [[File Manager layer]]
   * [[File System Interface]]
   * [[Conflict resolution]]
+  * [[Operation history]]
   * [[Services]]
   * [[Preview Interface]]
   * [[Tagging]]
