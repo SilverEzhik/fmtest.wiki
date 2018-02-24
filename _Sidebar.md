@@ -1,0 +1,6 @@
+* [[Home]]
+* [[File Manager]]
+  * [[File System Interface]]
+  * [[Conflict resolution]]
+* [[Local File System]]
+* [[GUI considerations]]
