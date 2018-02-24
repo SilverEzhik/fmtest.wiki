@@ -141,16 +141,17 @@ The open operation might need to be provided by the UI layer - this would make s
 On Linux, `xdg-open` is stupid and doesn't support multiple arguments. `xdg-mime` can tell the defaults, so this can be handled on UI level.
 
 ```go
-	Open(filenames []string) //opens file in a relevant local app (by what mechanism?)
-	// Can return a string of filenames specifically on the local FS to be opened by a FM-level mechanism.
+Open(filenames []string)
 ```
+
+This can return a string of filenames specifically on the local FS to be opened by a UI-level mechanism.
 
 Preview could in theory only accept images or raw text - then there is no need to worry about what can or can't be handled, as all UIs will be equipped to handle pngs and txt files. Up to FS to provide the actual previews, in this scenario (need to consider how the local FS is supposed to handle this). 
 
 Might be nice to have a mechanism for getting multiple images, lower-quality images, placeholders, and so on.
 
 ```go
-	Preview(filename string) //returns some sort of preview object for FM->UI use
+Preview(filename string) //returns some sort of preview object for FM->UI use
 ```
 
 
@@ -167,12 +168,8 @@ The FM UI layer would not care about what functions to call, and would always ju
 Then, in this case, in case of cross-FS actions, the FM layer handles all the conflicts, marshaling, and so on.
 
 ```go
-	Download(filename string) //returns some Reader
-	Upload(filename string)   //returns some Writer
-	// These also need to return the relevant IOStatus and OPStatus channels to pause the operation.
-	// up to FM to do conflict resolution, this should always overwrite and so on, only error in case
-	// of permission denial and such.
-}
+Download(filename string) //returns some Reader
+Upload(filename string)   //returns some Writer
 ```
 
 For now, though, the focus is on getting the local FS to work.
