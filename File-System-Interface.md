@@ -165,7 +165,7 @@ However, the idea is that these will only be used to move data between filesyste
 
 The FM UI layer would not care about what functions to call, and would always just use the generic Copy, Move, Open, Preview, etc. functions, which will then make the necessary calls.
 
-Then, in this case, in case of cross-FS actions, the FM layer handles all the conflicts, marshaling, and so on.
+Then, in this case, in case of cross-FS actions, the FM layer handles all the conflicts, marshalling, and so on.
 
 ```go
 Download(filename string) //returns some Reader
