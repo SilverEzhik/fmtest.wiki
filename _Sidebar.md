@@ -4,6 +4,7 @@
   * [[Conflict resolution]]
   * [[Services]]
   * [[Preview Interface]]
+  * [[Tagging]]
 * [[Local File System]]
   * [[Folder & Folder Watcher]]
   * [[Stat]]
