@@ -1,5 +1,5 @@
 * [[Home]]
-* [[File Manager]]
+* [[File Manager layer]]
   * [[File System Interface]]
   * [[Conflict resolution]]
 * [[Local File System]]
