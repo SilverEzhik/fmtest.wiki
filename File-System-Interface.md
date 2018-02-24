@@ -1,67 +1,101 @@
-Define an interface for file system operations that'd be nice to support.
+We should define an interface for file system operations that'd be nice to support.
+
 The way I see it, there are two types of operations in a File Manager:
+
 ### FS-specific
+
 Operations that involve actually interacting with the file system, such
 as copying and so on.
+
 ### "meta" operations
+
 Operations composed of these FS-specific operations, such as Undo/Redo.
-For example: Inverse of move is move. Inverse of copy is trash.
+For example: Inverse of move is move (in the other direction). Inverse of copy is trash.
+
 These are handled on the FM side, and so don't need to be defined per-FS.
 
-type FileSystem interface {
-	// FS navigation tools
+# The interface
 
-	// Get contents of a folder and set up updating for it
-	GetFolder(path string) (Folder, error)
+## FS navigation tools.
 
-	// Get info about a specific path
-	Stat(path string) (File, error)
-	// Only bother with basic features that FileInfo gives
-	// (name/size/last modify date/permissions)
-	// May also want to provide some sort of a "preferred order" mechanism
-	// For example, it'd be useful for sorting notes if some note app implements
-	// its notebook format as a filesystem.
-	// Things like comments and labels could be provided on FM level.
-	// Though, at the same time, they could also be provided on FS level, in
-	// that case would need to define a new interface for files.
-	// Need to think more about this, but for now FileInfo does the job.
+### Folder
 
-	// Tool for watching folder changes
+A folder object is used to:
 
-	// FS operation tools
+* Get contents of a folder
+* Subscribe to updates to a folder
 
-	// Copying multiple files is treated as a single operation by a FM user.
-	// Doing it this way allows us to hand off the entire operation to the FS
-	// instead of having the FM micromanage it. This also allows things like
-	// the FS layer doing these operations in a separate process, for example.
-	// This does come with the implication that conflict resolution
-	// (e.g. identical file names) should take place before the operation.
-	// Which is honestly how it should be to begin with.
+```go
+GetFolder(path string) (Folder, error)
 
-	// Ideally, conflict resolution is handled on FM level, and so does not need to be implemented
-	// by every single FS individually.
+type Folder interface {
+	Path() string
+	Contents() map[uid]File //need to decide what the uid actually is. uint64 in local fs 
+	Watch() chan bool // ping channel if folder contents changed
+	Close()           // get rid of a folder's watcher
+}
+```
 
-	// With cp/mv operations, take in the source-destination map, and just go
-	// ahead and complete the whole operation.
-	// A source-destination relationship should exist between the files.
+### File 
 
-	Copy(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
-	Move(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
+File objects are used to get information about individual objects in the file system (including folders)
 
-	// Moving/copying files in a GUI is done through copy/paste or drag and drop.
-	// You can have multiple files selected, yes, but there will be a single destination.
-	// So I'm switching from using source-destination pairs to that.
-	// Might seem a little weird to use a {string} for a single file, but then
-	// there's no extra code that is needed for that.
+We only bother with basic features that FileInfo gives (name/size/last modify date/write permissions).
 
-	//Copy(files map[string]string) (<-chan IOStatus, chan<- OPStatus, error)
-	//Move(files map[string]string) (<-chan IOStatus, chan<- OPStatus, error)
+The file interface is a simpler version of the os.FileInfo interface. File permissions are an interesting story, and standard UNIX-style permissions are not flexible enough for things like cloud file systems.
 
-	// With trashing operations, take in an array of paths to be trashed.
-	Trash(filenames []string) (<-chan IOStatus, chan<- OPStatus, error)  // Move to FS trash folder
-	Delete(filenames []string) (<-chan IOStatus, chan<- OPStatus, error) // Erase files for good
+So far, the approach is to completely omit permission management, besides checking for read/write permissions.
 
-	Mkdir(name string) error
+```go
+Stat(path string) (File, error)
+
+type File interface {
+	Name() string
+	Size() int64
+	ModTime() time.Time
+	IsDir() bool
+}
+```
+
+## File system operations and actions
+
+Everything besides the navigation tools is based on file paths.
+
+### Copy and move
+
+Moving/copying files in a GUI is done through copy/paste or drag and drop. You can have multiple files selected, yes, but there will be a single destination for them. So it would be nice to have file management functions that take in multiple source paths and one destination path. This does come with the problem of handling things like changing the name of the destination parameter. 
+
+For now, continuing with the idea of using pairs of source-destination paths.
+
+Ideally, conflict resolution is handled on FM level - checking for the necessary permissions beforehand, asking about overwriting/renaming files and merging folders. This also can make easier things like the FS layer doing these operations in a separate process.
+
+One issue with this idea is that something being guaranteed at the time when the permission check was performed does not guarantee that this permission will be there at the time the file is actually written. These are edge cases, but they need to be handled gracefully. Example:
+
+1. Start copy operation for File 1 and File 2, confirm permissions first
+2. While File 1 is being written, the destination for File 2 gets taken up
+3. There is now a conflict - should the new file be overwritten? *Can* it be overwritten?
+
+Originally, the plan was to overwrite, but would that really be what the user would want? Who is supposed to win in this scenario: `cp file1 destination -f & cp file2 destination -f`?
+
+One solution to this is to stub out all of the files that are to be copied, but this can create an incredible mess (imagine 10000 empty stub files in a directory if your computer crashed mid-copy).
+
+So, for now the answer is to do both.
+
+1. Stake out the copy, ask for permissions to overwrite there and then
+2. Notify if conflicts occur during copy as well and ask for permissions 
+3. Notify if fatal permission errors happen (but try to continue where possible)
+
+```go
+Copy(files map[string]string) (<-chan IOStatus, chan<- OPStatus, error)
+Move(files map[string]string) (<-chan IOStatus, chan<- OPStatus, error)
+//Copy(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
+//Move(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
+
+Trash(filenames []string) (<-chan IOStatus, chan<- OPStatus, error)  // Move to FS trash folder
+Delete(filenames []string) (<-chan IOStatus, chan<- OPStatus, error) // Erase files for good
+
+Mkdir(name string) error
+```
 
 	// File open/preview tools
 
@@ -131,17 +165,6 @@ const (
 
 // conflict resolution falls to the FM.
 
-// for FM use, folders are more "interesting" until we get to actually changing the file system
-type Folder interface {
-	Path() string
-	Contents() map[string]File
-	// Contents is a map so that it's possible to quickly add/remove content based on filename
-	// This does, however, mean that you can't have multiple files with the same name in one folder.
-	// A different mechanism may be good to have here, however, issue can be dealt with by always calling
-	// FileInfo.Name() instead of using the map filename string.
-	Watch() chan bool // ping channel if folder contents changed
-	Close()           // get rid of a folder's watcher
-}
 
 // if name == "" and contents == nil, this folder object is invalid (is this the go way? idk lol)
 
@@ -150,18 +173,7 @@ type Folder interface {
 
 // so if any of these get called on the UI thread I'll get sad.
 
-// The file interface is a simpler version of the os.FileInfo interface.
-// File permissions are an interesting story, and standard UNIX-style permissions are
-// not flexible enough for things like cloud fs or other OS support, so I'm not sure
-// what the best generic approach here would be - if there can even be one.
-// Personally, I do not manage permissions via the file manager all that often, so
-// I could just leave it out completely.
-type File interface {
-	Name() string
-	Size() int64
-	ModTime() time.Time
-	IsDir() bool
-}
+
 
 // For file permissions and per-FS settings, I could provide some simple building blocks
 // that could allow file systems to provide simple UIs for managing those - I will need
