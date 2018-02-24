@@ -44,7 +44,11 @@ We only bother with basic features that FileInfo gives (name/size/last modify da
 
 The file interface is a simpler version of the os.FileInfo interface. File permissions are an interesting story, and standard UNIX-style permissions are not flexible enough for things like cloud file systems.
 
-So far, the approach is to completely omit permission management, besides checking for read/write permissions.
+For now, the approach is to completely omit permission management, besides checking for read/write permissions.
+
+One possible approach for file permissions and per-FS settings, however, is to provide some simple building blocks that could allow file systems to provide simple UIs for managing those - this has to exist in some form either way for handling things like cloud authentication, for example. Cover a few basics - enough to flip some switches for the FS config and basic permission handling. Could also straight up allow web views for authentication and dealing with the complicated world of cloud sharing.
+
+Remember, this is all for a GUI-based file manager platform.
 
 ```go
 Stat(path string) (File, error)
@@ -97,48 +101,13 @@ Delete(filenames []string) (<-chan IOStatus, chan<- OPStatus, error) // Erase fi
 Mkdir(name string) error
 ```
 
-	// File open/preview tools
+Mechanisms are needed for communicating operation progress and handling things such as:
 
-	// Open and preview operations should also be done on FS level to some degree
-	// For remote FS this'd allow fetching remote thumbnails (as opposed to whole file)
-	// Or things like opening remote files by downloading to tmp and watching changes
-	// Preview mechanisms are not defined yet, neither are mechanisms for opening files.
-	// xdg-open is stupid and doesn't support multiple arguments.
-	// xdg-mime can tell the defaults, so can handle this on FM level on Linux.
+1. Cancelling the operation
+2. Pausing the operation
+3. Resolving conflicts
 
-	// Some sort of functions would also need to exist to move files across filesystems.
-	Open(filenames []string) //opens file in a relevant local app (by what mechanism?)
-	// Can return a string of filenames specifically on the local FS to be opened by a FM-level mechanism.
-
-	Preview(filename string) //returns some sort of preview object for FM use
-	// Preview could in theory only accept images or raw text.
-	// Up to FS to provide the actual previews, in this scenario. Can also be done out-of-process.
-	// Might be nice to have a mechanism for getting multiple images, lower-quality images,
-	// placeholders, and so on.
-
-	// Cross-FS operation tools
-
-	// For moving across filesystems, it might be interesting to use readers/writers.
-	// Doing this outside of FM is complicated and may not work all that well with the out-of-process IO
-	// that I would like to have at least for the local FS.
-	// This is not impossible, but it requires the out-of-process components be implemented on FM level.
-	// That requires dealing with IPC'ing things such as remote connection credentials.
-	// This is not very fun.
-
-	// However, the idea is that these will only be used to move data between filesystems.
-	// On FM level, can define a path system that deals with filesystems, then wrappers for IO functions.
-	// e.g. Mkdir("/home/user/newfolder") will call the local fs Mkdir(), while
-	// Mkdir("cloud://newfolder") will call the cloud fs Mkdir()
-	// The FM UI layer would not care about what functions to call, and would always just use the
-	// generic Copy, Move, Open, Preview, etc. functions, which will then make the necessary calls.
-
-	//Download(filename string) //returns some Reader
-	//Upload(filename string)   //returns some Writer
-	// These also need to return the relevant IOStatus and OPStatus channels to pause the operation.
-	// up to FM to do conflict resolution, this should always overwrite and so on, only error in case
-	// of permission denial and such.
-}
-
+```go
 // progress tracking
 type IOStatus struct {
 	CurrentFile  string            // get path of file currently worked on
@@ -148,7 +117,6 @@ type IOStatus struct {
 	Status       OPStatus          // current status of the operation
 	Error        error
 }
-
 // Knowing currently copied file allows more granular progress reporting and displaying it in the FM.
 // Knowing files created as result of an operation allows for undoing it.
 
@@ -162,24 +130,49 @@ const (
 	Fail
 	Complete
 )
+```
 
-// conflict resolution falls to the FM.
+### File open/preview tools
+
+Open and preview operations should also be done on FS level to some degree. For remote FS this'd allow fetching remote thumbnails (as opposed to whole file), or things like opening remote files by downloading them to a temporary directory, and saving by watching changes. Preview mechanisms are not defined yet, neither are mechanisms for opening files.
+
+The open operation might need to be provided by the UI layer - this would make sense, and would allow cloud FS modules to not worry about cross-platform compatibility. This would also allow more granular handling of features such as opening multiple selected files as: `app file1 file2 file3` (the correct way), versus `app file1; app file2; app file3` (the Windows Explorer way).
+
+On Linux, `xdg-open` is stupid and doesn't support multiple arguments. `xdg-mime` can tell the defaults, so this can be handled on UI level.
+
+```go
+	Open(filenames []string) //opens file in a relevant local app (by what mechanism?)
+	// Can return a string of filenames specifically on the local FS to be opened by a FM-level mechanism.
+```
+
+Preview could in theory only accept images or raw text - then there is no need to worry about what can or can't be handled, as all UIs will be equipped to handle pngs and txt files. Up to FS to provide the actual previews, in this scenario (need to consider how the local FS is supposed to handle this). 
+
+Might be nice to have a mechanism for getting multiple images, lower-quality images, placeholders, and so on.
+
+```go
+	Preview(filename string) //returns some sort of preview object for FM->UI use
+```
 
 
-// if name == "" and contents == nil, this folder object is invalid (is this the go way? idk lol)
+### Cross-FS operation tools
 
-// The idea would be to have this exist as an interface so that other fun stuff like
-// virtual file systems and network fs can be added
+For moving across filesystems, it might be interesting to use readers/writers. Doing this outside of FM is complicated and may not work all that well with the out-of-process IO that I would like to have at least for the local FS. This is not impossible, but it requires the out-of-process components be implemented on FM level.
 
-// so if any of these get called on the UI thread I'll get sad.
+That requires dealing with IPC'ing things such as remote connection credentials. This is not very fun.
 
+However, the idea is that these will only be used to move data between filesystems. On FM level, can define a path system that deals with filesystems, then wrappers for IO functions, e.g. `Mkdir("/home/user/newfolder")` will call the local FS `Mkdir()`, while `Mkdir("cloud://newfolder")` will call the cloud FS `Mkdir()`.
 
+The FM UI layer would not care about what functions to call, and would always just use the generic Copy, Move, Open, Preview, etc. functions, which will then make the necessary calls.
 
-// For file permissions and per-FS settings, I could provide some simple building blocks
-// that could allow file systems to provide simple UIs for managing those - I will need
-// to have this exist in some form either way for handling things like authentication,
-// for example. Cover a few basics - enough to flip some switches for the FS config and
-// basic permission handling. Could also straight up allow web views for authentication
-// and dealing with the complicated world of cloud sharing.
+Then, in this case, in case of cross-FS actions, the FM layer handles all the conflicts, marshaling, and so on.
 
-// Remember, this is all for a GUI-based file manager platform.
+```go
+	Download(filename string) //returns some Reader
+	Upload(filename string)   //returns some Writer
+	// These also need to return the relevant IOStatus and OPStatus channels to pause the operation.
+	// up to FM to do conflict resolution, this should always overwrite and so on, only error in case
+	// of permission denial and such.
+}
+```
+
+For now, though, the focus is on getting the local FS to work.
