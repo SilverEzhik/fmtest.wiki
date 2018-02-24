@@ -5,6 +5,7 @@
   * [[Operation history]]
   * [[Services]]
   * [[Preview Interface]]
+  * [[Unarchiver]]
   * [[Tagging]]
   * [[UI building blocks]]
 * [[Local File System]]
