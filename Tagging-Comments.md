@@ -20,3 +20,5 @@ But actions like filtering files by tag will get pretty complicated.
 * How to keep track of existing tags?
 
 If this is handled on FM level, then a nice thing to do would be to store the tag-file relationship, caching paths, then getting the file path by UID, if it becomes invalid (slow on local FS - have to go through the whole damn thing).
+
+For comments, the process is basically the same - but a lot less tracking is required - just check if an UID has a comment, and you're done. 
