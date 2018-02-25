@@ -21,3 +21,5 @@
   * [[Preview]]
   * [[Opening files]]
   * [[Helpful commands]]
+  * [[Tabs]]
+  * [[Drag and drop]]
