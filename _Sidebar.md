@@ -16,6 +16,8 @@
   * [[Search]]
 * [[User Interface]]
   * [[Miller columns]]
+  * [[Icon view]]
+  * [[List view]]
   * [[Preview]]
   * [[Opening files]]
   * [[Helpful commands]]
