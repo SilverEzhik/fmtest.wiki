@@ -5,6 +5,7 @@
   * [[Operation history]]
   * [[Services]]
   * [[Preview Interface]]
+  * [[Progress tracker]]
   * [[Unarchiver]]
   * [[Tagging]]
   * [[UI building blocks]]
