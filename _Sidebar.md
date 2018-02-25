@@ -7,7 +7,7 @@
   * [[Preview Interface]]
   * [[Progress tracker]]
   * [[Unarchiver]]
-  * [[Tagging]]
+  * [[Tagging/Comments]]
   * [[UI building blocks]]
 * [[Local File System]]
   * [[Folder & Folder Watcher]]
