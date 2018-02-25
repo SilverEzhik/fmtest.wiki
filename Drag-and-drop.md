@@ -1,0 +1,1 @@
+Drag and drop should include a small, but insanely useful feature: When dragging an item, if you hover over a folder (or a tab) for around a second, it should open. Then you can navigate the file system while dragging an item.
