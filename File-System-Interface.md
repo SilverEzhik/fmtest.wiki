@@ -77,6 +77,8 @@ Move(files map[string]string) (<-chan IOStatus, chan<- OPStatus, error)
 //Copy(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
 //Move(files []string, destination string) (<-chan IOStatus, chan<- OPStatus, error)
 
+Link(files map[string]string) // Create simple shortcuts to the files
+
 Trash(filenames []string) (<-chan IOStatus, chan<- OPStatus, error)  // Move to FS trash folder
 Delete(filenames []string) (<-chan IOStatus, chan<- OPStatus, error) // Erase files for good
 
