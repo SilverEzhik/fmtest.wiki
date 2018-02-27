@@ -10,7 +10,7 @@
   * [[Tagging/Comments]]
   * [[UI building blocks]]
 * [[Local File System]]
-  * [[Folder & Folder Watcher|Folder %26 Folder Watcher]]
+  * [[Folder Watcher]]
   * [[Stat]]
   * [[File I/O]]
   * [[Search]]
