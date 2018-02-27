@@ -1,0 +1,1 @@
+For now, just a wrapper for the standard Go `os.Stat` function.
