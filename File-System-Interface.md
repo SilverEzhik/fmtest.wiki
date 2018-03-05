@@ -93,26 +93,50 @@ Mechanisms are needed for communicating operation progress and handling things s
 
 ```go
 // progress tracking
-type IOStatus struct {
+type IOUpdate struct {
+	Progress     int               // total progress %
+
+	Results      map[string]string // get paths of whatever files emerged as a result of completing the operation
+	Status       IOStatus          // current status of the operation
+
+	// Report errors for individual files
 	CurrentFile  string            // get path of file currently worked on
 	FileProgress int               // progress of this individual file %
-	Progress     int               // total progress %
-	Results      map[string]string // get paths of whatever files emerged as a result of completing the operation
-	Status       OPStatus          // current status of the operation
-	Error        error
+	Error        error             // need an error type
 }
 // Knowing currently copied file allows more granular progress reporting and displaying it in the FM.
 // Knowing files created as result of an operation allows for undoing it.
 
-// For interacting with an ongoing operation
-type OPStatus int
+// For getting the status of an ongoing operation
+type IOStatus int
 
 const (
-	Ongoing OPStatus = iota
+	Ongoing IOStatus = iota
+	Paused
+	Cancelled
+	Failed
+	Complete
+)
+
+
+// For interacting with an ongoing operation
+type IOReply struct {
+	Action IOAction
+
+	Filename string
+	NewFilename string
+}
+
+type IOAction int
+
+const (
+	Resume IOAction = iota
 	Pause
 	Cancel
-	Fail
-	Complete
+	Retry
+	RetryFile
+	SkipFile
+	RenameFile
 )
 ```
 
