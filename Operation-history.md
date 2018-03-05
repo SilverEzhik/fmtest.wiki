@@ -8,3 +8,5 @@ Except for delete, all operations within a file system have inverses.
 | `Copy(source -> destination)` | `Trash(destination)` |
 | `Trash(source)` | `Move(trashedFile -> source)` |
 | `Mkdir(name)` | `Trash(name)` |
+
+Allow undoing/redoing selections without actions
